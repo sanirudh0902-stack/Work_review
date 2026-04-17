@@ -1,0 +1,450 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+	<meta charset="UTF-8" />
+	<title>Work Summary Calculator — Dashboard</title>
+	<style>
+		*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+		:root {
+			--bg: #0f172a;
+			--surface: #1e293b;
+			--surface2: #334155;
+			--border: #334155;
+			--text: #f1f5f9;
+			--muted: #94a3b8;
+			--faint: #475569;
+			--accent: #6366f1;
+			--green: #34d399;
+			--yellow: #fbbf24;
+			--red: #f87171;
+			--blue: #60a5fa;
+		}
+		body {
+			background: var(--bg); color: var(--text);
+			font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+			font-size: 13px; line-height: 1.5;
+			min-height: 100vh;
+		}
+
+		/* Layout */
+		.app { display: flex; height: 100vh; }
+		.sidebar {
+			width: 260px; flex-shrink: 0;
+			background: var(--surface);
+			border-right: 1px solid var(--border);
+			display: flex; flex-direction: column;
+			overflow: hidden;
+		}
+		.main { flex: 1; overflow-y: auto; padding: 24px; }
+
+		/* Sidebar */
+		.sidebar-header {
+			padding: 20px 16px 12px;
+			border-bottom: 1px solid var(--border);
+		}
+		.brand { display: flex; align-items: center; gap: 10px; margin-bottom: 4px; }
+		.brand-icon {
+			width: 32px; height: 32px; border-radius: 8px;
+			background: linear-gradient(135deg, #6366f1, #8b5cf6);
+			display: flex; align-items: center; justify-content: center; font-size: 16px;
+		}
+		.brand-name { font-size: 14px; font-weight: 600; }
+		.brand-sub { font-size: 11px; color: var(--faint); }
+
+		/* Calendar */
+		.calendar { padding: 16px; border-bottom: 1px solid var(--border); }
+		.cal-header {
+			display: flex; align-items: center; justify-content: space-between;
+			margin-bottom: 10px;
+		}
+		.cal-title { font-size: 13px; font-weight: 600; }
+		.cal-nav { background: none; border: none; color: var(--muted); cursor: pointer; font-size: 16px; padding: 2px 6px; }
+		.cal-nav:hover { color: var(--text); }
+		.cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+		.cal-day-name { text-align: center; font-size: 10px; color: var(--faint); padding: 2px 0 4px; }
+		.cal-day {
+			aspect-ratio: 1; display: flex; align-items: center; justify-content: center;
+			border-radius: 6px; cursor: pointer; font-size: 11px; color: var(--muted);
+			position: relative;
+		}
+		.cal-day:hover { background: var(--surface2); color: var(--text); }
+		.cal-day.today { color: var(--accent); font-weight: 600; }
+		.cal-day.selected { background: var(--accent); color: white; }
+		.cal-day.has-data::after {
+			content: ''; position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%);
+			width: 4px; height: 4px; border-radius: 50%; background: var(--green);
+		}
+		.cal-day.selected::after { background: white; }
+		.cal-day.other-month { opacity: 0.3; }
+
+		/* Nav */
+		.nav { padding: 8px; flex: 1; }
+		.nav-item {
+			display: flex; align-items: center; gap: 10px;
+			padding: 9px 10px; border-radius: 8px; cursor: pointer;
+			color: var(--muted); margin-bottom: 2px;
+		}
+		.nav-item:hover { background: var(--surface2); color: var(--text); }
+		.nav-item.active { background: rgba(99,102,241,0.15); color: var(--accent); }
+		.nav-icon { font-size: 15px; width: 20px; text-align: center; }
+		.nav-label { font-size: 13px; }
+
+		/* Main sections */
+		.page { display: none; }
+		.page.active { display: block; }
+		.page-title {
+			font-size: 20px; font-weight: 600; margin-bottom: 4px;
+		}
+		.page-sub { color: var(--muted); font-size: 13px; margin-bottom: 20px; }
+
+		/* Stat cards row */
+		.stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 20px; }
+		.stat-card {
+			background: var(--surface); border-radius: 10px;
+			padding: 14px; border: 1px solid var(--border);
+		}
+		.stat-label { font-size: 11px; color: var(--faint); margin-bottom: 4px; }
+		.stat-value { font-size: 22px; font-weight: 700; }
+		.stat-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+		.c-green { color: var(--green); }
+		.c-blue { color: var(--blue); }
+		.c-yellow { color: var(--yellow); }
+		.c-accent { color: var(--accent); }
+
+		/* Category breakdown */
+		.cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 20px; }
+		.cat-card {
+			background: var(--surface); border-radius: 10px; padding: 12px;
+			border: 1px solid var(--border); display: flex; align-items: center; gap: 10px;
+		}
+		.cat-icon { font-size: 20px; }
+		.cat-info { flex: 1; }
+		.cat-name { font-size: 12px; color: var(--muted); }
+		.cat-value { font-size: 16px; font-weight: 600; }
+		.cat-bar-wrap { height: 4px; background: var(--surface2); border-radius: 2px; margin-top: 4px; }
+		.cat-bar { height: 4px; border-radius: 2px; }
+
+		/* Section */
+		.section {
+			background: var(--surface); border-radius: 10px;
+			border: 1px solid var(--border); margin-bottom: 16px; overflow: hidden;
+		}
+		.section-header {
+			padding: 14px 16px; border-bottom: 1px solid var(--border);
+			display: flex; align-items: center; justify-content: space-between;
+		}
+		.section-title { font-size: 13px; font-weight: 600; }
+		.section-body { padding: 0; }
+
+		/* Table */
+		table { width: 100%; border-collapse: collapse; }
+		thead th {
+			text-align: left; padding: 10px 16px;
+			font-size: 11px; color: var(--faint);
+			text-transform: uppercase; letter-spacing: 0.04em;
+			border-bottom: 1px solid var(--border);
+		}
+		tbody tr { border-bottom: 1px solid rgba(51,65,85,0.4); }
+		tbody tr:last-child { border-bottom: none; }
+		tbody tr:hover { background: rgba(51,65,85,0.3); }
+		td { padding: 10px 16px; }
+		.td-task { font-weight: 500; }
+		.td-app { color: var(--muted); font-size: 12px; }
+		.td-time { color: var(--muted); font-size: 12px; }
+
+		/* Badge */
+		.badge {
+			display: inline-block; padding: 2px 8px; border-radius: 20px;
+			font-size: 10px; font-weight: 600;
+		}
+		.badge-work { background: rgba(96,165,250,0.15); color: var(--blue); }
+		.badge-prod { background: rgba(52,211,153,0.15); color: var(--green); }
+		.badge-browse { background: rgba(167,139,250,0.15); color: #a78bfa; }
+		.badge-system { background: rgba(251,191,36,0.15); color: var(--yellow); }
+
+		/* Progress bar */
+		.prog-row { display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-bottom: 1px solid rgba(51,65,85,0.4); }
+		.prog-row:last-child { border-bottom: none; }
+		.prog-label { width: 140px; font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+		.prog-bar-wrap { flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; }
+		.prog-bar { height: 6px; border-radius: 3px; background: var(--accent); }
+		.prog-value { width: 60px; text-align: right; font-size: 12px; color: var(--muted); }
+
+		/* Edit modal */
+		.modal-overlay {
+			display: none; position: fixed; inset: 0;
+			background: rgba(0,0,0,0.6); z-index: 100;
+			align-items: center; justify-content: center;
+		}
+		.modal-overlay.open { display: flex; }
+		.modal {
+			background: var(--surface); border-radius: 12px;
+			border: 1px solid var(--border); padding: 24px; width: 440px;
+		}
+		.modal h3 { font-size: 16px; margin-bottom: 16px; }
+		.form-group { margin-bottom: 12px; }
+		.form-group label { font-size: 11px; color: var(--faint); display: block; margin-bottom: 4px; }
+		.form-control {
+			width: 100%; background: var(--bg); border: 1px solid var(--border);
+			color: var(--text); border-radius: 6px; padding: 8px 10px; font-size: 13px;
+		}
+		.form-control:focus { outline: none; border-color: var(--accent); }
+		select.form-control option { background: var(--surface); }
+		.modal-footer { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+		.btn { padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; border: none; }
+		.btn-primary { background: var(--accent); color: white; }
+		.btn-primary:hover { background: #4f46e5; }
+		.btn-secondary { background: var(--surface2); color: var(--muted); }
+		.btn-secondary:hover { color: var(--text); }
+		.btn-danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.2); }
+		.btn-danger:hover { background: rgba(248,113,113,0.25); }
+
+		/* Export buttons */
+		.export-row { display: flex; gap: 8px; margin-bottom: 20px; }
+		.btn-export {
+			padding: 8px 16px; border-radius: 8px; cursor: pointer;
+			font-size: 12px; border: 1px solid var(--border);
+			background: var(--surface); color: var(--muted);
+		}
+		.btn-export:hover { background: var(--surface2); color: var(--text); }
+
+		/* Summary page */
+		.summary-card {
+			background: var(--surface); border-radius: 10px; border: 1px solid var(--border);
+			padding: 16px; margin-bottom: 12px;
+		}
+		.summary-card h3 { font-size: 14px; margin-bottom: 12px; color: var(--text); }
+		.summary-row { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(51,65,85,0.3); }
+		.summary-row:last-child { border-bottom: none; }
+		.summary-key { color: var(--muted); }
+		.summary-val { font-weight: 500; }
+
+		/* Add activity form */
+		.add-form {
+			background: var(--surface); border-radius: 10px; border: 1px solid var(--border);
+			padding: 16px; margin-bottom: 16px;
+		}
+		.add-form h3 { font-size: 14px; margin-bottom: 12px; }
+		.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+		/* Action icon buttons */
+		.icon-btn {
+			background: none; border: none; cursor: pointer;
+			padding: 4px 6px; border-radius: 4px; font-size: 13px;
+			color: var(--faint);
+		}
+		.icon-btn:hover { background: var(--surface2); color: var(--text); }
+
+		/* Empty state */
+		.empty-state { text-align: center; padding: 40px 20px; color: var(--faint); }
+		.empty-state .icon { font-size: 36px; margin-bottom: 12px; }
+		.empty-state p { font-size: 13px; }
+
+		/* Scrollbar */
+		::-webkit-scrollbar { width: 6px; height: 6px; }
+		::-webkit-scrollbar-track { background: transparent; }
+		::-webkit-scrollbar-thumb { background: var(--surface2); border-radius: 3px; }
+	</style>
+</head>
+<body>
+<div class="app">
+	<!-- Sidebar -->
+	<div class="sidebar">
+		<div class="sidebar-header">
+			<div class="brand">
+				<div class="brand-icon">📊</div>
+				<div>
+					<div class="brand-name">Work Summary</div>
+					<div class="brand-sub">Activity Tracker</div>
+				</div>
+			</div>
+		</div>
+
+		<!-- Calendar -->
+		<div class="calendar">
+			<div class="cal-header">
+				<button class="cal-nav" id="cal-prev">‹</button>
+				<div class="cal-title" id="cal-month-title">Month Year</div>
+				<button class="cal-nav" id="cal-next">›</button>
+			</div>
+			<div class="cal-grid" id="cal-grid"></div>
+		</div>
+
+		<!-- Nav -->
+		<div class="nav">
+			<div class="nav-item active" data-page="overview">
+				<span class="nav-icon">📈</span>
+				<span class="nav-label">Overview</span>
+			</div>
+			<div class="nav-item" data-page="activities">
+				<span class="nav-icon">📋</span>
+				<span class="nav-label">Activity Log</span>
+			</div>
+			<div class="nav-item" data-page="sites">
+				<span class="nav-icon">🌐</span>
+				<span class="nav-label">Site Breakdown</span>
+			</div>
+			<div class="nav-item" data-page="apps">
+				<span class="nav-icon">🖥️</span>
+				<span class="nav-label">App Usage</span>
+			</div>
+			<div class="nav-item" data-page="summary">
+				<span class="nav-icon">📄</span>
+				<span class="nav-label">Day Summary</span>
+			</div>
+		</div>
+	</div>
+
+	<!-- Main -->
+	<div class="main">
+		<!-- Page: Overview -->
+		<div class="page active" id="page-overview">
+			<div class="page-title" id="ov-title">Today's Overview</div>
+			<div class="page-sub" id="ov-date">Loading...</div>
+
+			<div class="export-row">
+				<button class="btn-export" id="ov-export-csv">⬇ Export CSV</button>
+				<button class="btn-export" id="ov-export-json">⬇ Export JSON</button>
+				<button class="btn-export" id="ov-generate-summary">🔄 Generate Summary</button>
+			</div>
+
+			<div class="stat-row" id="ov-stats">
+				<div class="stat-card"><div class="stat-label">Total Tasks</div><div class="stat-value c-accent" id="ov-total-tasks">0</div></div>
+				<div class="stat-card"><div class="stat-label">Active Time</div><div class="stat-value c-blue" id="ov-total-time">0m</div></div>
+				<div class="stat-card"><div class="stat-label">Productive Time</div><div class="stat-value c-green" id="ov-prod-time">0m</div></div>
+				<div class="stat-card"><div class="stat-label">Productivity Score</div><div class="stat-value c-yellow" id="ov-score">0%</div></div>
+			</div>
+
+			<div class="cat-grid" id="ov-categories"></div>
+
+			<div class="section">
+				<div class="section-header">
+					<span class="section-title">Top Sites Today</span>
+				</div>
+				<div class="section-body" id="ov-top-sites"></div>
+			</div>
+		</div>
+
+		<!-- Page: Activities -->
+		<div class="page" id="page-activities">
+			<div class="page-title">Activity Log</div>
+			<div class="page-sub" id="act-date">All tracked tasks for selected day</div>
+
+			<!-- Add system activity -->
+			<div class="add-form">
+				<h3>➕ Log System / Desktop Task</h3>
+				<div class="form-grid">
+					<div class="form-group">
+						<label>Task Name</label>
+						<input class="form-control" id="af-task" placeholder="e.g. Excel report, Email drafting" />
+					</div>
+					<div class="form-group">
+						<label>Application</label>
+						<input class="form-control" id="af-app" placeholder="e.g. Microsoft Excel" />
+					</div>
+					<div class="form-group">
+						<label>Category</label>
+						<select class="form-control" id="af-category">
+							<option value="Work">Work</option>
+							<option value="Productivity Tools">Productivity Tools</option>
+							<option value="Browsing">Browsing</option>
+							<option value="System">System</option>
+						</select>
+					</div>
+					<div class="form-group">
+						<label>Duration (minutes)</label>
+						<input class="form-control" id="af-duration" type="number" min="1" placeholder="30" />
+					</div>
+				</div>
+				<button class="btn btn-primary" id="af-submit">Add Task</button>
+			</div>
+
+			<div class="section">
+				<div class="section-header">
+					<span class="section-title">All Activities</span>
+					<span id="act-count" style="font-size:12px;color:var(--faint)">0 entries</span>
+				</div>
+				<div class="section-body">
+					<table>
+						<thead>
+							<tr>
+								<th>Task</th><th>App / Site</th><th>Category</th>
+								<th>Start</th><th>End</th><th>Duration</th><th>Actions</th>
+							</tr>
+						</thead>
+						<tbody id="act-tbody"></tbody>
+					</table>
+				</div>
+			</div>
+		</div>
+
+		<!-- Page: Sites -->
+		<div class="page" id="page-sites">
+			<div class="page-title">Site Breakdown</div>
+			<div class="page-sub">Time spent per website</div>
+			<div class="section">
+				<div class="section-header"><span class="section-title">Website Activity</span></div>
+				<div class="section-body" id="sites-body"></div>
+			</div>
+		</div>
+
+		<!-- Page: Apps -->
+		<div class="page" id="page-apps">
+			<div class="page-title">App Usage</div>
+			<div class="page-sub">Browser tools, web apps, and desktop applications</div>
+			<div class="section">
+				<div class="section-header"><span class="section-title">Application Breakdown</span></div>
+				<div class="section-body" id="apps-body"></div>
+			</div>
+		</div>
+
+		<!-- Page: Summary -->
+		<div class="page" id="page-summary">
+			<div class="page-title">Day Summary</div>
+			<div class="page-sub" id="sum-date">Structured daily work report</div>
+			<div id="summary-content">
+				<div class="empty-state"><div class="icon">📄</div><p>Select a date and click "Generate Summary" to create a report.</p></div>
+			</div>
+		</div>
+	</div>
+</div>
+
+<!-- Edit Modal -->
+<div class="modal-overlay" id="edit-modal">
+	<div class="modal">
+		<h3>Edit Activity</h3>
+		<input type="hidden" id="edit-id" />
+		<input type="hidden" id="edit-date" />
+		<div class="form-group">
+			<label>Task Name</label>
+			<input class="form-control" id="edit-task" />
+		</div>
+		<div class="form-group">
+			<label>Application</label>
+			<input class="form-control" id="edit-app" />
+		</div>
+		<div class="form-group">
+			<label>Category</label>
+			<select class="form-control" id="edit-category">
+				<option value="Work">Work</option>
+				<option value="Productivity Tools">Productivity Tools</option>
+				<option value="Browsing">Browsing</option>
+				<option value="System">System</option>
+			</select>
+		</div>
+		<div class="form-group">
+			<label>Duration (minutes)</label>
+			<input class="form-control" id="edit-duration" type="number" min="0" />
+		</div>
+		<div class="modal-footer">
+			<button class="btn btn-danger" id="edit-delete">Delete</button>
+			<button class="btn btn-secondary" id="edit-cancel">Cancel</button>
+			<button class="btn btn-primary" id="edit-save">Save Changes</button>
+		</div>
+	</div>
+</div>
+
+<script src="dashboard.js"></script>
+</body>
+</html>
