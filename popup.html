@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Work Summary Calculator</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      width: 380px;
+      min-height: 520px;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #0f172a;
+      color: #e2e8f0;
+      font-size: 13px;
+    }
+
+    /* Header */
+    .header {
+      background: linear-gradient(135deg, #1e293b, #0f172a);
+      padding: 16px;
+      border-bottom: 1px solid #1e293b;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .header-left { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 32px; height: 32px;
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+      border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 16px;
+    }
+    .header h1 { font-size: 14px; font-weight: 600; color: #f1f5f9; }
+    .header .date { font-size: 11px; color: #64748b; }
+    .btn-dashboard {
+      background: #6366f1; color: white; border: none;
+      padding: 6px 12px; border-radius: 6px; cursor: pointer;
+      font-size: 12px; font-weight: 500;
+    }
+    .btn-dashboard:hover { background: #4f46e5; }
+
+    /* Live session */
+    .live-session {
+      background: #1e293b;
+      margin: 12px;
+      border-radius: 10px;
+      padding: 12px;
+      border: 1px solid #334155;
+    }
+    .live-badge {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: #064e3b; color: #34d399;
+      font-size: 10px; font-weight: 600;
+      padding: 2px 8px; border-radius: 20px;
+      margin-bottom: 8px;
+    }
+    .live-dot {
+      width: 6px; height: 6px;
+      background: #34d399; border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.3} }
+    .live-task { font-size: 13px; font-weight: 500; color: #f1f5f9; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .live-meta { font-size: 11px; color: #64748b; }
+    .live-timer { font-size: 20px; font-weight: 700; color: #6366f1; margin-top: 6px; }
+
+    /* Stats grid */
+    .stats-grid {
+      display: grid; grid-template-columns: 1fr 1fr 1fr;
+      gap: 8px; margin: 0 12px 12px;
+    }
+    .stat-card {
+      background: #1e293b; border-radius: 8px; padding: 10px;
+      text-align: center; border: 1px solid #334155;
+    }
+    .stat-value { font-size: 18px; font-weight: 700; color: #f1f5f9; }
+    .stat-label { font-size: 10px; color: #64748b; margin-top: 2px; }
+
+    /* Today's activities */
+    .section-title {
+      font-size: 11px; font-weight: 600; color: #64748b;
+      text-transform: uppercase; letter-spacing: 0.05em;
+      margin: 0 12px 8px; display: flex; align-items: center; justify-content: space-between;
+    }
+    .activity-list {
+      margin: 0 12px;
+      max-height: 180px;
+      overflow-y: auto;
+    }
+    .activity-list::-webkit-scrollbar { width: 4px; }
+    .activity-list::-webkit-scrollbar-track { background: transparent; }
+    .activity-list::-webkit-scrollbar-thumb { background: #334155; border-radius: 2px; }
+
+    .activity-item {
+      display: flex; align-items: center; gap: 8px;
+      padding: 8px; border-radius: 8px;
+      border: 1px solid transparent;
+      margin-bottom: 4px; cursor: default;
+      transition: background 0.15s;
+    }
+    .activity-item:hover { background: #1e293b; border-color: #334155; }
+    .activity-icon {
+      width: 28px; height: 28px; border-radius: 6px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; flex-shrink: 0;
+    }
+    .cat-work { background: #1e3a5f; }
+    .cat-productivity { background: #1a3a2a; }
+    .cat-browsing { background: #2d1f3d; }
+    .cat-system { background: #2d2a1a; }
+    .activity-info { flex: 1; min-width: 0; }
+    .activity-name { font-size: 12px; font-weight: 500; color: #f1f5f9; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .activity-app { font-size: 10px; color: #64748b; }
+    .activity-time { font-size: 11px; color: #94a3b8; white-space: nowrap; }
+
+    /* Productivity bar */
+    .prod-section { margin: 12px; }
+    .prod-header { display: flex; justify-content: space-between; margin-bottom: 6px; }
+    .prod-score { font-size: 13px; font-weight: 600; color: #34d399; }
+    .prod-bar { background: #1e293b; border-radius: 20px; height: 6px; overflow: hidden; }
+    .prod-fill { height: 100%; border-radius: 20px; background: linear-gradient(90deg, #6366f1, #34d399); transition: width 0.5s; }
+
+    /* Add system activity */
+    .add-section { margin: 12px; }
+    .add-row { display: flex; gap: 6px; }
+    .add-input {
+      flex: 1; background: #1e293b; border: 1px solid #334155;
+      color: #e2e8f0; border-radius: 6px; padding: 7px 10px;
+      font-size: 12px;
+    }
+    .add-input::placeholder { color: #475569; }
+    .add-input:focus { outline: none; border-color: #6366f1; }
+    .btn-add {
+      background: #1e3a5f; color: #60a5fa; border: 1px solid #1e40af;
+      padding: 7px 12px; border-radius: 6px; cursor: pointer; font-size: 12px;
+    }
+    .btn-add:hover { background: #1e40af; }
+
+    /* Footer */
+    .footer {
+      display: flex; gap: 6px; margin: 12px;
+    }
+    .btn-export {
+      flex: 1; background: #1e293b; color: #94a3b8;
+      border: 1px solid #334155; padding: 8px;
+      border-radius: 6px; cursor: pointer; font-size: 11px;
+      text-align: center;
+    }
+    .btn-export:hover { background: #334155; color: #f1f5f9; }
+
+    .empty { text-align: center; color: #475569; padding: 20px; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div class="header-left">
+      <div class="logo">📊</div>
+      <div>
+        <div class="header h1" id="today-date">Today</div>
+        <div class="date" id="current-time">--:--</div>
+      </div>
+    </div>
+    <button class="btn-dashboard" id="btn-open-dashboard">Full Dashboard</button>
+  </div>
+
+  <!-- Live session -->
+  <div class="live-session" id="live-section">
+    <div class="live-badge"><div class="live-dot"></div>TRACKING</div>
+    <div class="live-task" id="live-task">Loading...</div>
+    <div class="live-meta" id="live-meta"></div>
+    <div class="live-timer" id="live-timer">0:00</div>
+  </div>
+
+  <!-- Stats -->
+  <div class="stats-grid">
+    <div class="stat-card">
+      <div class="stat-value" id="stat-tasks">0</div>
+      <div class="stat-label">Tasks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-time">0m</div>
+      <div class="stat-label">Active Time</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-value" id="stat-score">0%</div>
+      <div class="stat-label">Productive</div>
+    </div>
+  </div>
+
+  <!-- Productivity bar -->
+  <div class="prod-section">
+    <div class="prod-header">
+      <span style="font-size:11px;color:#64748b;">Productivity Score</span>
+      <span class="prod-score" id="prod-score-text">0%</span>
+    </div>
+    <div class="prod-bar"><div class="prod-fill" id="prod-bar" style="width:0%"></div></div>
+  </div>
+
+  <!-- Recent activities -->
+  <div class="section-title">
+    <span>Recent Activities</span>
+    <span id="activity-count" style="color:#475569">0 today</span>
+  </div>
+  <div class="activity-list" id="activity-list">
+    <div class="empty">No activity recorded yet today</div>
+  </div>
+
+  <!-- Add system activity -->
+  <div class="add-section">
+    <div class="section-title" style="margin-bottom:6px;margin-left:0">
+      <span>Log System Task</span>
+    </div>
+    <div class="add-row">
+      <input class="add-input" id="sys-task-name" placeholder="Task name (e.g. Excel report)" />
+      <input class="add-input" id="sys-duration" placeholder="Min" style="width:56px;flex:none" type="number" min="1" />
+      <button class="btn-add" id="btn-add-sys">+ Add</button>
+    </div>
+  </div>
+
+  <!-- Export buttons -->
+  <div class="footer">
+    <button class="btn-export" id="btn-export-csv">⬇ Export CSV</button>
+    <button class="btn-export" id="btn-export-json">⬇ Export JSON</button>
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

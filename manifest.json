@@ -1,0 +1,54 @@
+{
+  "manifest_version": 3,
+  "name": "Work Summary Calculator",
+  "version": "1.0.0",
+  "description": "Tracks, logs, and summarizes your daily work activity across browser and system tasks.",
+  "permissions": [
+    "tabs",
+    "activeTab",
+    "storage",
+    "idle",
+    "alarms",
+    "scripting",
+    "notifications"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "exclude_matches": [
+        "*://www.instagram.com/*",
+        "*://instagram.com/*",
+        "*://*.instagram.com/*",
+        "*://web.whatsapp.com/*"
+      ],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
+    "default_title": "Work Summary Calculator"
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["dashboard.html"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
